@@ -17,7 +17,7 @@ local activeConnections = {}
 
 local Config = {
     AutoCast = false, CastDelay = 1.0, AnchorBar = true, AutoSlam = true, AutoCharge = true, AutoSkills = false,
-    SkillSequence = {"Z"}, -- 默认只放 Z
+    SkillSequence = {"Z"},
     AutoEquipBestBait = false, AutoEquipBestRod = false, AutoEquipBestOrb = false,
     AutoSell = false, SellInterval = 30, AutoFavouriteFish = false, MaterialFarming = false,
     OctoAutoMinigame = false, AutoPrayGodSpirit = false,
@@ -46,6 +46,7 @@ local BaitMap = {
 
 local function GetEnglish(map, cn) return map[cn] or cn end
 
+-- 原版 100% 的 Hook 拦截
 if hookmetamethod and newcclosure then
     local fmRemote = Events and Events:FindFirstChild("FishingMinigame")
     local oldNamecall
@@ -79,6 +80,35 @@ end
 local waterPlatform = Instance.new("Part", Workspace); waterPlatform.Size = Vector3.new(60, 2, 60); waterPlatform.Anchored = true; waterPlatform.CanCollide = false; waterPlatform.Transparency = 1
 local lastCastTime, lastSellTime, lastProgTime, lastSkillTime = 0, 0, 0, 0
 
+-- 【原版还原】RenderStepped 极高频锁 UI 渲染
+table.insert(activeConnections, RunService.RenderStepped:Connect(function()
+    if not isRunning then return end
+    pcall(function()
+        if Config.AnchorBar then
+            local pg = LocalPlayer:FindFirstChild("PlayerGui")
+            if pg and pg:FindFirstChild("MainGui") and pg.MainGui:FindFirstChild("Fishing") and pg.MainGui.Fishing.Visible then
+                local fUI = pg.MainGui.Fishing
+                local barFrame = fUI:FindFirstChild("BarFrame")
+                if barFrame and barFrame:FindFirstChild("Bar") then
+                    barFrame.Bar.Position = UDim2.new(0.5, 0, 0.5, 0)
+                end
+                local bossBar = fUI:FindFirstChild("BossFightBar")
+                if bossBar and bossBar.Visible and bossBar:FindFirstChild("Bar") and bossBar:FindFirstChild("Hitbox") then
+                    bossBar.Bar.Position = bossBar.Hitbox.Position
+                end
+                local hpPlayer = fUI:FindFirstChild("HPPlayer")
+                if hpPlayer and hpPlayer:FindFirstChild("ProgressionBar") then
+                    local pBar = hpPlayer.ProgressionBar
+                    if pBar:FindFirstChild("Bar") then pBar.Bar.Size = UDim2.new(1, 0, 1, 0) end
+                end
+                if fUI:FindFirstChild("PerfectButton") and fUI.PerfectButton.Visible then if Events:FindFirstChild("Slam") then Events.Slam:FireServer("Perfect") end end
+                if fUI:FindFirstChild("Charge") and fUI.Charge.Visible then if Events:FindFirstChild("Charge") then Events.Charge:FireServer(100) end end
+            end
+        end
+    end)
+end))
+
+-- 【原版还原】Heartbeat 核心逻辑（带 TweenPosition）
 table.insert(activeConnections, RunService.Heartbeat:Connect(function(dt)
     if not isRunning then return end
     pcall(function()
@@ -96,18 +126,29 @@ table.insert(activeConnections, RunService.Heartbeat:Connect(function(dt)
         local isSwimming = char:GetAttribute("Swimming") == true
 
         if isMinigame then
-            if Config.AnchorBar and (now - lastProgTime >= 0.08) then
-                if Events and Events:FindFirstChild("UpdateFishProgression") then Events.UpdateFishProgression:FireServer() end
-                lastProgTime = now
-            end
-            -- 技能队列依次释放
-            if Config.AutoSkills and #Config.SkillSequence > 0 and (now - lastSkillTime >= 0.2) then
-                for _, sk in ipairs(Config.SkillSequence) do
-                    if Events:FindFirstChild("UseSkill") then Events.UseSkill:FireServer(sk) end
-                    if Events:FindFirstChild("TriggerMinigameSkill") then Events.TriggerMinigameSkill:FireServer(sk) end
-                    task.wait(0.05) -- 技能之间的微小间隔
+            local fUI = pg and pg:FindFirstChild("MainGui") and pg.MainGui:FindFirstChild("Fishing")
+            if fUI and fUI.Visible then
+                if Config.AnchorBar then
+                    local barFrame = fUI:FindFirstChild("BarFrame")
+                    if barFrame and barFrame:FindFirstChild("Bar") then
+                        -- 原版最核心的 Tween 强锁
+                        barFrame.Bar:TweenPosition(UDim2.new(0.5, 0, 0.5, 0), Enum.EasingDirection.InOut, Enum.EasingStyle.Linear, 0, true)
+                        barFrame.Bar.Position = UDim2.new(0.5, 0, 0.5, 0)
+                    end
                 end
-                lastSkillTime = now
+                -- 技能队列去重释放
+                if Config.AutoSkills and #Config.SkillSequence > 0 and (now - lastSkillTime >= 0.2) then
+                    for _, sk in ipairs(Config.SkillSequence) do
+                        if Events:FindFirstChild("UseSkill") then Events.UseSkill:FireServer(sk) end
+                        if Events:FindFirstChild("TriggerMinigameSkill") then Events.TriggerMinigameSkill:FireServer(sk) end
+                        task.wait(0.05)
+                    end
+                    lastSkillTime = now
+                end
+                if Config.AnchorBar and (now - lastProgTime >= 0.08) then
+                    if Events and Events:FindFirstChild("UpdateFishProgression") then Events.UpdateFishProgression:FireServer() end
+                    lastProgTime = now
+                end
             end
         elseif isFishing then
             lastCastTime = now
@@ -139,7 +180,6 @@ TabFishing:Slider({ Title = "抛竿延迟 (秒)", Value = { Min = 0.5, Max = 5.0
 TabFishing:Toggle({ Title = "强制完美锚定 (防断线)", Default = Config.AnchorBar, Callback = function(v) Config.AnchorBar = v end })
 TabFishing:Toggle({ Title = "自动卖鱼", Default = Config.AutoSell, Callback = function(v) Config.AutoSell = v end })
 
--- 自定义技能顺序栏
 TabFishing:Section({ Title = "自动技能 (点击加入序列)" })
 local skillPara = TabFishing:Paragraph({ Title = "当前技能序列", Desc = "Z" })
 local function UpdateSkillPara()
@@ -150,28 +190,29 @@ local function UpdateSkillPara()
     end
 end
 
-TabFishing:Toggle({ Title = "开启自动释放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
-
-TabFishing:Button({ Title = "添加 Z 技能", Callback = function()
-    table.insert(Config.SkillSequence, "Z")
-    UpdateSkillPara()
-end })
-TabFishing:Button({ Title = "添加 X 技能", Callback = function()
-    table.insert(Config.SkillSequence, "X")
-    UpdateSkillPara()
-end })
-TabFishing:Button({ Title = "添加 C 技能", Callback = function()
-    table.insert(Config.SkillSequence, "C")
-    UpdateSkillPara()
-end })
-TabFishing:Button({ Title = "添加 V 技能", Callback = function()
-    table.insert(Config.SkillSequence, "V")
-    UpdateSkillPara()
-end })
-TabFishing:Button({ Title = "清空技能序列", Callback = function()
+-- 将“清空”按钮移到段落旁边（通过Paragraph和Button配合）
+TabFishing:Button({ Title = "清空序列", Callback = function()
     Config.SkillSequence = {}
     UpdateSkillPara()
 end })
+
+TabFishing:Toggle({ Title = "开启自动释放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
+
+-- 去重添加逻辑
+local function AddSkill(sk)
+    if not table.find(Config.SkillSequence, sk) then
+        table.insert(Config.SkillSequence, sk)
+        UpdateSkillPara()
+        WindUI:Notify({ Title = "技能", Content = "已添加 " .. sk, Duration = 1 })
+    else
+        WindUI:Notify({ Title = "提示", Content = sk .. " 已在序列中", Duration = 1 })
+    end
+end
+
+TabFishing:Button({ Title = "添加 Z 技能", Callback = function() AddSkill("Z") end })
+TabFishing:Button({ Title = "添加 X 技能", Callback = function() AddSkill("X") end })
+TabFishing:Button({ Title = "添加 C 技能", Callback = function() AddSkill("C") end })
+TabFishing:Button({ Title = "添加 V 技能", Callback = function() AddSkill("V") end })
 
 TabFishing:Section({ Title = "方案管理" })
 local L1Rod = TabFishing:Dropdown({ Title = "方案1：鱼竿", Values = {"木制鱼竿","竹制鱼竿","铁钩鱼竿","钢制鱼竿","附魔钢制","合金鱼竿","翡翠鱼竿","血火鱼竿","暗影鱼竿","三重钢制","黄金鱼竿","大师钢制","大师黄金","钢脊鱼竿","炼狱鱼竿","金脊鱼竿","铂金脊鱼竿","钻石脊鱼竿","重力钢鱼竿","金色重力","炼狱重力","冰晶重力","雷棘鱼竿","星光鱼竿"}, Value = "木制鱼竿", Callback = function(v) Config.Loadout1_Rod = GetEnglish(RodMap, v) end })
