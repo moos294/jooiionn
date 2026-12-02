@@ -4,6 +4,19 @@ local UserInputService, TweenService, HttpService, TeleportService, Lighting = g
 local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
 local Events = ReplicatedStorage:WaitForChild("Events")
 
+-- ==================== 纯被动反挂机 ====================
+local isAntiAfkActive = false
+task.spawn(function()
+    pcall(function()
+        for _, conn in pairs(getconnections(LocalPlayer.Idled)) do
+            conn:Disable()
+            conn:Disconnect()
+        end
+        isAntiAfkActive = true
+    end)
+end)
+-- ======================================================
+
 local Config = {
     AutoCast = false, CastDelay = 1.0, AnchorBar = true, AutoSlam = true, AutoCharge = true, AutoSkills = false, SkillSequence = {"Z"},
     AutoEquipBestBait = false, AutoEquipBestRod = false, AutoEquipBestOrb = false,
@@ -14,7 +27,7 @@ local Config = {
     AutoCraftBait = false, CraftBaitName = "Nameless Bait", CraftAmount = 1,
     AutoBuyBait = false, BuyBaitName = "Ancestral Bait", BuyBaitAmount = 5, BuyBaitDelay = 1.0,
     AutoGacha = false, GachaBanner = "Taiji Banner", GachaPullsPerAction = 1,
-    WalkSpeedEnabled = false, WalkSpeedValue = 16, Noclip = false, WalkOnWater = false, AutoRejoin = false, AntiAFK = true,
+    WalkSpeedEnabled = false, WalkSpeedValue = 16, Noclip = false, WalkOnWater = false,
     ESP_GodSpirit = false, ESP_SecretRod = false, ESP_Boats = false, ESP_Maoshan = false, ESP_Taoist = false, ESP_Boss = false, ESP_Players = false, 
     FishRedRing = true, NoFog = false, Fullbright = false, PerformanceMode = false, HideGameUI = false
 }
@@ -189,6 +202,19 @@ local T_Boss = Window:Tab({ Title = "神灵与Boss", Icon = "skull" })
 local T_Quest = Window:Tab({ Title = "商店与任务", Icon = "shopping-cart" })
 local T_TP = Window:Tab({ Title = "全图传送", Icon = "map-pin" })
 local T_Vis = Window:Tab({ Title = "视觉与移动", Icon = "eye" })
+
+-- 纯被动反挂机蓝框状态显示
+local antiAfkSection = T_Vis:Section({ Title = "系统防护 (纯被动)" })
+local antiAfkPara = antiAfkSection:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
+task.spawn(function()
+    while task.wait(1) do
+        if isAntiAfkActive then
+            antiAfkPara:SetDesc("🟢 已成功切断挂机检测 (无法关闭)")
+        else
+            antiAfkPara:SetDesc("🔴 切断失败 (可能被游戏保护)")
+        end
+    end
+end)
 
 T_Fish:Section({ Title = "核心自动化" })
 T_Fish:Toggle({ Title = "自动抛竿", Default = Config.AutoCast, Callback = function(v) Config.AutoCast = v end })
