@@ -196,7 +196,7 @@ RunService.Heartbeat:Connect(function()
     end)
 end)
 local bgUrl = "https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/bg.jpg"
-local Window = WindUI:CreateWindow({ Title = "封存重型钓鱼", Author = "封存", Folder = "FengCunFishing", Size = UDim2.fromOffset(650, 500), Theme = "Dark", Background = bgUrl, BackgroundImageTransparency = 0.5 })
+local Window = WindUI:CreateWindow({ Title = "封存重型钓鱼", Author = "作者:封存", Folder = "FengCunFishing", Size = UDim2.fromOffset(650, 500), Theme = "Dark", Background = bgUrl, BackgroundImageTransparency = 0.5 })
 local T_Fish = Window:Tab({ Title = "钓鱼与装备", Icon = "fish" })
 local T_Boss = Window:Tab({ Title = "神灵与Boss", Icon = "skull" })
 local T_Quest = Window:Tab({ Title = "商店与任务", Icon = "shopping-cart" })
