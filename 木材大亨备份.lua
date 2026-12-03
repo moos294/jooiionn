@@ -1,10 +1,10 @@
-local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua"))()
+local Window = UI.Window
 local Players, Workspace, ReplicatedStorage, RunService = game:GetService("Players"), game:GetService("Workspace"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local UserInputService, TweenService, HttpService, TeleportService, Lighting = game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService"), game:GetService("TeleportService"), game:GetService("Lighting")
 local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
 local Events = ReplicatedStorage:WaitForChild("Events")
 
--- ==================== 纯被动反挂机 ====================
 local isAntiAfkActive = false
 task.spawn(function()
     pcall(function()
@@ -15,7 +15,6 @@ task.spawn(function()
         isAntiAfkActive = true
     end)
 end)
--- ======================================================
 
 local Config = {
     AutoCast = false, CastDelay = 1.0, AnchorBar = true, AutoSlam = true, AutoCharge = true, AutoSkills = false, SkillSequence = {"Z"},
@@ -36,7 +35,6 @@ local RodMap = {["木制鱼竿"]="Wooden Rod",["竹制鱼竿"]="Bamboo Rod",["�
 local BaitMap = {["基础鱼饵"]="Basic Bait",["粗制鱼饵"]="Crude Mash Bait",["腐化精华"]="Corrupted Essence Bait",["精英鱼饵"]="Elite Bait",["先祖鱼饵"]="Ancestral Bait",["无名鱼饵"]="Nameless Bait",["冰霜鱼饵"]="Frost Bait",["彩虹鱼饵"]="Rainbow Bait"}
 local FishMap = {["巨型虎鱼"]="Colossal Tigerfish",["穿天龟"]="Heavenpiercer Turtle",["黄金守护鱼"]="Golden Guardian Fish",["深红电鳗"]="Crimson Electric Eel",["冰霜王鱼"]="Frost Kingfish",["升华鲈鱼"]="Ascended Perch"}
 local function GetEnglish(map, cn) return map[cn] or cn end
-
 local craftMaterialFish = {["Mountain Fish"]=true, ["Catfish"]=true, ["Crimson Catfish"]=true, ["Scarlet Fish"]=true, ["Elder Scarlet Fish"]=true, ["Octoparasitic Fish"]=true, ["Tiger Mirefish"]=true, ["Mirage Lanternfish"]=true, ["Golden Guardian Fish"]=true, ["Frost Kingfish"]=true, ["Frost Queenfish"]=true, ["Rainbow Dragonfish"]=true, ["Sanguine Fish"]=true}
 
 if hookmetamethod and newcclosure then
@@ -68,6 +66,7 @@ end
 
 local waterPlatform = Instance.new("Part", Workspace); waterPlatform.Size = Vector3.new(60, 2, 60); waterPlatform.Anchored = true; waterPlatform.CanCollide = false; waterPlatform.Transparency = 1
 local lastCastTime, lastSellTime, lastProgTime, lastSkillTime, lastEquipTime, lastGodTime, lastQuestTime, lastGachaTime, lastCraftTime, lastBuyTime, lastProtectTime = 0,0,0,0,0,0,0,0,0,0,0
+local currentSkillIndex = 1 -- 排队指针
 
 local function TriggerPrompt(prompt)
     if fireproximityprompt then fireproximityprompt(prompt) else pcall(function() prompt:InputHoldBegin() task.wait(prompt.HoldDuration + 0.05) prompt:InputHoldEnd() end) end
@@ -110,8 +109,16 @@ RunService.Heartbeat:Connect(function()
                 if fUI:FindFirstChild("Charge") and fUI.Charge.Visible then Events.Charge:FireServer() end
             end
             if Config.AnchorBar and (now - lastProgTime >= 0.08) then Events.UpdateFishProgression:FireServer(); lastProgTime = now end
-            if Config.AutoSkills and #Config.SkillSequence > 0 and (now - lastSkillTime >= 0.2) then
-                for _, sk in ipairs(Config.SkillSequence) do Events.UseSkill:FireServer(sk); Events.TriggerMinigameSkill:FireServer(sk) end
+            
+            -- 排队指针释放技能
+            if Config.AutoSkills and #Config.SkillSequence > 0 and (now - lastSkillTime >= 1.0) then
+                local sk = Config.SkillSequence[currentSkillIndex]
+                if sk then
+                    Events.UseSkill:FireServer(sk)
+                    Events.TriggerMinigameSkill:FireServer(sk)
+                    currentSkillIndex = currentSkillIndex + 1
+                    if currentSkillIndex > #Config.SkillSequence then currentSkillIndex = 1 end
+                end
                 lastSkillTime = now
             end
         elseif isFishing then
@@ -195,15 +202,12 @@ RunService.Heartbeat:Connect(function()
         end
     end)
 end)
-local bgUrl = "https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/bg.jpg"
-local Window = WindUI:CreateWindow({ Title = "封存重型钓鱼", Author = "作者:封存", Folder = "FengCunFishing", Size = UDim2.fromOffset(650, 500), Theme = "Dark", Background = bgUrl, BackgroundImageTransparency = 0.5 })
-local T_Fish = Window:Tab({ Title = "钓鱼与装备", Icon = "fish" })
-local T_Boss = Window:Tab({ Title = "神灵与Boss", Icon = "skull" })
-local T_Quest = Window:Tab({ Title = "商店与任务", Icon = "shopping-cart" })
-local T_TP = Window:Tab({ Title = "全图传送", Icon = "map-pin" })
-local T_Vis = Window:Tab({ Title = "视觉与移动", Icon = "eye" })
+local T_Fish = Window:Tab({ Title = "钓鱼与装备" })
+local T_Boss = Window:Tab({ Title = "神灵与Boss" })
+local T_Quest = Window:Tab({ Title = "商店与任务" })
+local T_TP = Window:Tab({ Title = "全图传送" })
+local T_Vis = Window:Tab({ Title = "视觉与移动" })
 
--- 纯被动反挂机蓝框状态显示
 local antiAfkSection = T_Vis:Section({ Title = "系统防护 (纯被动)" })
 local antiAfkPara = antiAfkSection:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
 task.spawn(function()
@@ -226,8 +230,14 @@ T_Fish:Toggle({ Title = "章鱼Boss节奏", Default = Config.OctoAutoMinigame, C
 
 T_Fish:Section({ Title = "自动技能序列" })
 local skPara = T_Fish:Paragraph({ Title = "当前序列", Desc = "Z" })
-local function UpdSk() skPara:SetDesc(#Config.SkillSequence == 0 and "空" or table.concat(Config.SkillSequence, " -> ")) end
-T_Fish:Button({ Title = "清空", Callback = function() Config.SkillSequence = {} UpdSk() end })
+local function UpdSk() 
+    skPara:SetDesc(#Config.SkillSequence == 0 and "空" or table.concat(Config.SkillSequence, " -> ")) 
+end
+T_Fish:Button({ Title = "清空", Callback = function() 
+    Config.SkillSequence = {} 
+    currentSkillIndex = 1 
+    UpdSk() 
+end })
 T_Fish:Toggle({ Title = "开启自动放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
 local function AddSk(s) if not table.find(Config.SkillSequence, s) then table.insert(Config.SkillSequence, s) UpdSk() end end
 T_Fish:Button({ Title = "加 Z", Callback = function() AddSk("Z") end })
