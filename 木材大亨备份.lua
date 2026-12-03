@@ -1,7 +1,7 @@
 local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua"))()
 local Window = UI.Window
 Window:SetTitle("封存重型钓鱼")
-UI.SetSubtitle("作者·封存")
+UI.SetSubtitle("v6 · 封存重型钓鱼")
 local Players, Workspace, ReplicatedStorage, RunService = game:GetService("Players"), game:GetService("Workspace"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local UserInputService, TweenService, HttpService, TeleportService, Lighting = game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService"), game:GetService("TeleportService"), game:GetService("Lighting")
 local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
@@ -33,14 +33,14 @@ local Config = {
     FishRedRing = true, NoFog = false, Fullbright = false, PerformanceMode = false, HideGameUI = false
 }
 
+local RodOrder = {"Wooden Rod","Bamboo Rod","Iron Hook Rod","Steel Rod","Enchanted Steel Rod","Alloy Rod","Emerald Rod","Bloodfire Rod","Shadow Rod","Triple Steel Rod","Golden Rod","Grandmaster Steel Rod","Grandmaster Golden Rod","Steel Spine Rod","Inferno Rod","Golden Spine Rod","Platinum Spine Rod","Diamond Spine Rod","Gravisteel Rod","Auric Gravity Rod","Inferno Gravity Rod","Cryo Gravity Rod","Thunder Thorn Rod","Starlight Rod"}
+local allRods = {}
+for i, name in ipairs(RodOrder) do allRods[i] = { name = name, power = i } end
+
 local RodMap = {["木制鱼竿"]="Wooden Rod",["竹制鱼竿"]="Bamboo Rod",["铁钩鱼竿"]="Iron Hook Rod",["钢制鱼竿"]="Steel Rod",["附魔钢制"]="Enchanted Steel Rod",["合金鱼竿"]="Alloy Rod",["翡翠鱼竿"]="Emerald Rod",["血火鱼竿"]="Bloodfire Rod",["暗影鱼竿"]="Shadow Rod",["三重钢制"]="Triple Steel Rod",["黄金鱼竿"]="Golden Rod",["大师钢制"]="Grandmaster Steel Rod",["大师黄金"]="Grandmaster Golden Rod",["钢脊鱼竿"]="Steel Spine Rod",["炼狱鱼竿"]="Inferno Rod",["金脊鱼竿"]="Golden Spine Rod",["铂金脊鱼竿"]="Platinum Spine Rod",["钻石脊鱼竿"]="Diamond Spine Rod",["重力钢鱼竿"]="Gravisteel Rod",["金色重力"]="Auric Gravity Rod",["炼狱重力"]="Inferno Gravity Rod",["冰晶重力"]="Cryo Gravity Rod",["雷棘鱼竿"]="Thunder Thorn Rod",["星光鱼竿"]="Starlight Rod"}
 local BaitMap = {["基础鱼饵"]="Basic Bait",["粗制鱼饵"]="Crude Mash Bait",["腐化精华"]="Corrupted Essence Bait",["精英鱼饵"]="Elite Bait",["先祖鱼饵"]="Ancestral Bait",["无名鱼饵"]="Nameless Bait",["冰霜鱼饵"]="Frost Bait",["彩虹鱼饵"]="Rainbow Bait"}
 local FishMap = {["巨型虎鱼"]="Colossal Tigerfish",["穿天龟"]="Heavenpiercer Turtle",["黄金守护鱼"]="Golden Guardian Fish",["深红电鳗"]="Crimson Electric Eel",["冰霜王鱼"]="Frost Kingfish",["升华鲈鱼"]="Ascended Perch"}
 local function GetEnglish(map, cn) return map[cn] or cn end
-
-local RodOrder = {"Wooden Rod","Bamboo Rod","Iron Hook Rod","Steel Rod","Enchanted Steel Rod","Alloy Rod","Emerald Rod","Bloodfire Rod","Shadow Rod","Triple Steel Rod","Golden Rod","Grandmaster Steel Rod","Grandmaster Golden Rod","Steel Spine Rod","Inferno Rod","Golden Spine Rod","Platinum Spine Rod","Diamond Spine Rod","Gravisteel Rod","Auric Gravity Rod","Inferno Gravity Rod","Cryo Gravity Rod","Thunder Thorn Rod","Starlight Rod"}
-local allRods = {}
-for i, name in ipairs(RodOrder) do allRods[i] = { name = name, power = i } end
 
 local craftMaterialFish = {["Mountain Fish"]=true, ["Catfish"]=true, ["Crimson Catfish"]=true, ["Scarlet Fish"]=true, ["Elder Scarlet Fish"]=true, ["Octoparasitic Fish"]=true, ["Tiger Mirefish"]=true, ["Mirage Lanternfish"]=true, ["Golden Guardian Fish"]=true, ["Frost Kingfish"]=true, ["Frost Queenfish"]=true, ["Rainbow Dragonfish"]=true, ["Sanguine Fish"]=true}
 
@@ -219,8 +219,8 @@ local T_Quest = Window:Tab({ Title = "商店与任务" })
 local T_TP = Window:Tab({ Title = "全图传送" })
 local T_Vis = Window:Tab({ Title = "视觉与移动" })
 
-T_Vis:Section({ Title = "系统防护 (纯被动)" })
-local antiAfkPara = T_Vis:Label({ Text = "反挂机状态", Desc = "检测中..." })
+local antiAfkSection = T_Vis:Section({ Title = "系统防护 (纯被动)" })
+local antiAfkPara = antiAfkSection:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
 task.spawn(function()
     while task.wait(1) do
         if isAntiAfkActive then
@@ -233,7 +233,7 @@ end)
 
 T_Fish:Section({ Title = "核心自动化" })
 T_Fish:Toggle({ Title = "自动抛竿", Default = Config.AutoCast, Callback = function(v) Config.AutoCast = v end })
-T_Fish:Slider({ Title = "抛竿延迟", Min = 0.5, Max = 5.0, Default = 1.0, Callback = function(v) Config.CastDelay = v end })
+T_Fish:Slider({ Title = "抛竿延迟", Value = { Min = 0.5, Max = 5.0, Default = 1.0 }, Callback = function(v) Config.CastDelay = v end })
 T_Fish:Toggle({ Title = "完美锚定条 (防断线)", Default = Config.AnchorBar, Callback = function(v) Config.AnchorBar = v end })
 T_Fish:Toggle({ Title = "自动猛击", Default = Config.AutoSlam, Callback = function(v) Config.AutoSlam = v end })
 T_Fish:Toggle({ Title = "自动充能", Default = Config.AutoCharge, Callback = function(v) Config.AutoCharge = v end })
@@ -258,7 +258,7 @@ T_Fish:Button({ Title = "加 V", Callback = function() AddSk("V") end })
 
 T_Fish:Section({ Title = "经济与智能装备" })
 T_Fish:Toggle({ Title = "自动卖鱼", Default = Config.AutoSell, Callback = function(v) Config.AutoSell = v end })
-T_Fish:Slider({ Title = "卖鱼间隔", Min = 10, Max = 300, Default = 30, Callback = function(v) Config.SellInterval = v end })
+T_Fish:Slider({ Title = "卖鱼间隔", Value = { Min = 10, Max = 300, Default = 30 }, Callback = function(v) Config.SellInterval = v end })
 T_Fish:Toggle({ Title = "自动收藏保护", Default = Config.AutoFavouriteFish, Callback = function(v) Config.AutoFavouriteFish = v end })
 T_Fish:Dropdown({ Title = "收藏鱼种", Values = {"巨型虎鱼","穿天龟","黄金守护鱼","深红电鳗","冰霜王鱼","升华鲈鱼"}, Value = "巨型虎鱼", Callback = function(v) Config.FavouriteFishName = GetEnglish(FishMap, v) end })
 T_Fish:Toggle({ Title = "材料收集模式", Default = Config.MaterialFarming, Callback = function(v) Config.MaterialFarming = v end })
@@ -319,18 +319,11 @@ T_Vis:Toggle({ Title = "低画质性能", Default = Config.PerformanceMode, Call
 T_Vis:Toggle({ Title = "隐藏游戏UI", Default = Config.HideGameUI, Callback = function(v) Config.HideGameUI = v end })
 
 T_Vis:Section({ Title = "玩家功能" })
-local plrDrop
-local function RebuildPlayerDrop()
-    local oldOrder = plrDrop and plrDrop.Row and plrDrop.Row.LayoutOrder
-    if plrDrop and plrDrop.Row and plrDrop.Row.Parent then plrDrop.Row:Destroy() end
-    local l = {}
-    for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(l, p.Name) end end
-    if #l == 0 then table.insert(l, "无其他玩家") end
-    plrDrop = T_Vis:Dropdown({ Title = "选择玩家", Values = l, Value = "", Callback = function(v) Config.TargetPlayer = v end })
-    if oldOrder and plrDrop and plrDrop.Row then plrDrop.Row.LayoutOrder = oldOrder end
-end
-RebuildPlayerDrop()
-T_Vis:Button({ Title = "手动刷新", Callback = function() RebuildPlayerDrop() end })
+local plrList = {}
+for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(plrList, p.Name) end end
+if #plrList == 0 then table.insert(plrList, "无其他玩家") end
+local plrDrop = T_Vis:Dropdown({ Title = "选择玩家", Values = plrList, Value = "", Callback = function(v) Config.TargetPlayer = v end })
+T_Vis:Button({ Title = "手动刷新", Callback = function() local l = {} for _,p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(l, p.Name) end end if #l==0 then table.insert(l, "无其他玩家") end plrDrop:Refresh(l) end })
 T_Vis:Button({ Title = "传送到玩家", Callback = function()
     local name = Config.TargetPlayer
     if not name then return end
@@ -342,7 +335,7 @@ end })
 
 T_Vis:Section({ Title = "移动" })
 T_Vis:Toggle({ Title = "加速", Default = Config.WalkSpeedEnabled, Callback = function(v) Config.WalkSpeedEnabled = v end })
-T_Vis:Slider({ Title = "速度", Min = 16, Max = 120, Default = 16, Callback = function(v) Config.WalkSpeedValue = v end })
-T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOUMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
+T_Vis:Slider({ Title = "速度", Value = { Min = 16, Max = 120, Default = 16 }, Callback = function(v) Config.WalkSpeedValue = v end })
+T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOOMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
 T_Vis:Toggle({ Title = "穿墙", Default = Config.Noclip, Callback = function(v) Config.Noclip = v end })
 T_Vis:Toggle({ Title = "水上行走", Default = Config.WalkOnWater, Callback = function(v) Config.WalkOnWater = v end })
