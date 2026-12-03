@@ -31,6 +31,17 @@ local Config = {
     FishRedRing = true, NoFog = false, Fullbright = false, PerformanceMode = false, HideGameUI = false
 }
 
+local allRods = {
+    {name = "Wooden Rod", power = 8}, {name = "Bamboo Rod", power = 11}, {name = "Iron Hook Rod", power = 13}, 
+    {name = "Steel Rod", power = 17}, {name = "Enchanted Steel Rod", power = 19}, {name = "Alloy Rod", power = 22}, 
+    {name = "Emerald Rod", power = 25}, {name = "Bloodfire Rod", power = 27}, {name = "Shadow Rod", power = 29}, 
+    {name = "Triple Steel Rod", power = 32}, {name = "Golden Rod", power = 35}, {name = "Grandmaster Steel Rod", power = 37}, 
+    {name = "Grandmaster Golden Rod", power = 45}, {name = "Steel Spine Rod", power = 48}, {name = "Inferno Rod", power = 48}, 
+    {name = "Golden Spine Rod", power = 51}, {name = "Platinum Spine Rod", power = 54}, {name = "Diamond Spine Rod", power = 56}, 
+    {name = "Gravisteel Rod", power = 58}, {name = "Auric Gravity Rod", power = 60}, {name = "Inferno Gravity Rod", power = 62}, 
+    {name = "Cryo Gravity Rod", power = 65}, {name = "Thunder Thorn Rod", power = 67}, {name = "Starlight Rod", power = 83}
+}
+
 local RodMap = {["木制鱼竿"]="Wooden Rod",["竹制鱼竿"]="Bamboo Rod",["铁钩鱼竿"]="Iron Hook Rod",["钢制鱼竿"]="Steel Rod",["附魔钢制"]="Enchanted Steel Rod",["合金鱼竿"]="Alloy Rod",["翡翠鱼竿"]="Emerald Rod",["血火鱼竿"]="Bloodfire Rod",["暗影鱼竿"]="Shadow Rod",["三重钢制"]="Triple Steel Rod",["黄金鱼竿"]="Golden Rod",["大师钢制"]="Grandmaster Steel Rod",["大师黄金"]="Grandmaster Golden Rod",["钢脊鱼竿"]="Steel Spine Rod",["炼狱鱼竿"]="Inferno Rod",["金脊鱼竿"]="Golden Spine Rod",["铂金脊鱼竿"]="Platinum Spine Rod",["钻石脊鱼竿"]="Diamond Spine Rod",["重力钢鱼竿"]="Gravisteel Rod",["金色重力"]="Auric Gravity Rod",["炼狱重力"]="Inferno Gravity Rod",["冰晶重力"]="Cryo Gravity Rod",["雷棘鱼竿"]="Thunder Thorn Rod",["星光鱼竿"]="Starlight Rod"}
 local BaitMap = {["基础鱼饵"]="Basic Bait",["粗制鱼饵"]="Crude Mash Bait",["腐化精华"]="Corrupted Essence Bait",["精英鱼饵"]="Elite Bait",["先祖鱼饵"]="Ancestral Bait",["无名鱼饵"]="Nameless Bait",["冰霜鱼饵"]="Frost Bait",["彩虹鱼饵"]="Rainbow Bait"}
 local FishMap = {["巨型虎鱼"]="Colossal Tigerfish",["穿天龟"]="Heavenpiercer Turtle",["黄金守护鱼"]="Golden Guardian Fish",["深红电鳗"]="Crimson Electric Eel",["冰霜王鱼"]="Frost Kingfish",["升华鲈鱼"]="Ascended Perch"}
@@ -45,7 +56,7 @@ if hookmetamethod and newcclosure then
         if (self == fmRemote or (typeof(self) == "Instance" and self.Name == "FishingMinigame")) and method == "FireServer" and not checkcaller() then
             if Config.AnchorBar then
                 local args = {...}
-                if tostring(args[1]):find("Out of bar") then return oldNamecall(self, "In bar", unpack(args, 2)) end
+                if tostring(args[1]):find("Out of bar") then return oldNamecall(self, "In bar", table.unpack(args, 2)) end
             end
         end
         return oldNamecall(self, ...)
@@ -66,7 +77,9 @@ end
 
 local waterPlatform = Instance.new("Part", Workspace); waterPlatform.Size = Vector3.new(60, 2, 60); waterPlatform.Anchored = true; waterPlatform.CanCollide = false; waterPlatform.Transparency = 1
 local lastCastTime, lastSellTime, lastProgTime, lastSkillTime, lastEquipTime, lastGodTime, lastQuestTime, lastGachaTime, lastCraftTime, lastBuyTime, lastProtectTime = 0,0,0,0,0,0,0,0,0,0,0
-local currentSkillIndex = 1 -- 排队指针
+local lastDailyTime = 0
+local lastOctoTime = 0
+local currentSkillIndex = 1
 
 local function TriggerPrompt(prompt)
     if fireproximityprompt then fireproximityprompt(prompt) else pcall(function() prompt:InputHoldBegin() task.wait(prompt.HoldDuration + 0.05) prompt:InputHoldEnd() end) end
@@ -79,7 +92,6 @@ RunService.RenderStepped:Connect(function()
             if pg and pg:FindFirstChild("MainGui") and pg.MainGui:FindFirstChild("Fishing") and pg.MainGui.Fishing.Visible then
                 local fUI = pg.MainGui.Fishing; local barFrame = fUI:FindFirstChild("BarFrame")
                 if barFrame and barFrame:FindFirstChild("Bar") then
-                    barFrame.Bar:TweenPosition(UDim2.new(0.5,0,0.5,0), Enum.EasingDirection.InOut, Enum.EasingStyle.Linear, 0, true)
                     barFrame.Bar.Position = UDim2.new(0.5,0,0.5,0)
                 end
             end
@@ -89,9 +101,15 @@ end)
 
 RunService.Heartbeat:Connect(function()
     pcall(function()
-        local char = LocalPlayer.Character; local root = char and char:FindFirstChild("HumanoidRootPart"); local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local char = LocalPlayer.Character
+        if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
         if not root or not hum then return end
-        local now = tick(); local pg = LocalPlayer.PlayerGui; local pData = ReplicatedStorage:FindFirstChild("Data") and ReplicatedStorage.Data:FindFirstChild(LocalPlayer.UserId)
+        
+        local now = os.clock()
+        local pg = LocalPlayer.PlayerGui
+        local pData = ReplicatedStorage:FindFirstChild("Data") and ReplicatedStorage.Data:FindFirstChild(LocalPlayer.UserId)
         
         if Config.WalkSpeedEnabled then hum.WalkSpeed = Config.WalkSpeedValue end
         if Config.Noclip then for _, v in ipairs(char:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide = false end end end
@@ -110,7 +128,6 @@ RunService.Heartbeat:Connect(function()
             end
             if Config.AnchorBar and (now - lastProgTime >= 0.08) then Events.UpdateFishProgression:FireServer(); lastProgTime = now end
             
-            -- 排队指针释放技能
             if Config.AutoSkills and #Config.SkillSequence > 0 and (now - lastSkillTime >= 1.0) then
                 local sk = Config.SkillSequence[currentSkillIndex]
                 if sk then
@@ -125,23 +142,25 @@ RunService.Heartbeat:Connect(function()
             lastCastTime = now
         else
             if Config.AutoCast and not isCD and not isSwimming and (now - lastCastTime >= Config.CastDelay) then 
-                if pData and pData:FindFirstChild("InventoryLimit") then
-                    local invCount = 0
-                    if pData:FindFirstChild("Inventory") then invCount = invCount + #pData.Inventory:GetChildren() end
-                    if pData:FindFirstChild("Hotbar") then for _, item in ipairs(pData.Hotbar:GetChildren()) do invCount = invCount + (item:FindFirstChild("Quantity") and item.Quantity.Value or 1) end end
-                    if invCount >= pData.InventoryLimit.Value then
-                        if Config.AutoSell and (now - lastSellTime >= 5.0) then
-                            if (Config.MaterialFarming or Config.AutoFavouriteFish) and pData:FindFirstChild("Inventory") then
-                                for _, item in ipairs(pData.Inventory:GetChildren()) do
-                                    local isFav = item:FindFirstChild("Favorite") and item.Favorite.Value == true
-                                    if not isFav and ((Config.MaterialFarming and craftMaterialFish[item.Name]) or (Config.AutoFavouriteFish and item.Name == Config.FavouriteFishName)) then Events.FavoriteItem:FireServer(item) end
-                                end
+                if not pData or not pData:FindFirstChild("InventoryLimit") then return end
+                
+                local invCount = 0
+                if pData:FindFirstChild("Inventory") then invCount = invCount + #pData.Inventory:GetChildren() end
+                if pData:FindFirstChild("Hotbar") then for _, item in ipairs(pData.Hotbar:GetChildren()) do invCount = invCount + (item:FindFirstChild("Quantity") and item.Quantity.Value or 1) end end
+                
+                if invCount >= pData.InventoryLimit.Value then
+                    if Config.AutoSell and (now - lastSellTime >= 5.0) then
+                        if (Config.MaterialFarming or Config.AutoFavouriteFish) and pData:FindFirstChild("Inventory") then
+                            for _, item in ipairs(pData.Inventory:GetChildren()) do
+                                local isFav = item:FindFirstChild("Favorite") and item.Favorite.Value == true
+                                if not isFav and ((Config.MaterialFarming and craftMaterialFish[item.Name]) or (Config.AutoFavouriteFish and item.Name == Config.FavouriteFishName)) then Events.FavoriteItem:FireServer(item) end
                             end
-                            Events.SellFish:FireServer("All"); lastSellTime = now
                         end
+                        Events.SellFish:FireServer("All"); lastSellTime = now
                     end
+                else
+                    Events.Fishing:FireServer(root.CFrame); lastCastTime = now 
                 end
-                Events.Fishing:FireServer(root.CFrame); lastCastTime = now 
             end
             if Config.AutoSell and (now - lastSellTime >= Config.SellInterval) then Events.SellFish:FireServer("All"); lastSellTime = now end
         end
@@ -158,7 +177,7 @@ RunService.Heartbeat:Connect(function()
             end
             if Config.AutoEquipBestRod and pData:FindFirstChild("FishingRodInventory") and Events:FindFirstChild("EquipFishingRod") then
                 local best, bp = nil, -1
-                for _, r in ipairs(allRods or {}) do
+                for _, r in ipairs(allRods) do
                     local f = pData.FishingRodInventory:FindFirstChild(r.name)
                     if f and f:FindFirstChild("Owned") and f.Owned.Value and r.power > bp then bp = r.power; best = r.name end
                 end
@@ -174,24 +193,36 @@ RunService.Heartbeat:Connect(function()
             if sp then for _, d in ipairs(sp:GetDescendants()) do if d:IsA("ProximityPrompt") then TriggerPrompt(d); lastGodTime = now end end end
         end
         if Config.AutoTicketQuest and (now - lastQuestTime >= 2.0) then Events.ClaimQuest:FireServer("Ticket", Config.TicketDifficulty); lastQuestTime = now end
-        if Config.AutoClaimDaily and (now - lastCastTime >= 2.0) then for i=1,7 do Events.DailyReward:FireServer(i) end end
+        
+        if Config.AutoClaimDaily and (now - lastDailyTime >= 2.0) then 
+            for i=1,7 do Events.DailyReward:FireServer(i) end 
+            lastDailyTime = now 
+        end
+        
         if Config.AutoGacha and (now - lastGachaTime >= 1.5) then Events.Gacha:FireServer(Config.GachaBanner, Config.GachaPullsPerAction); lastGachaTime = now end
         if Config.AutoCraftBait and (now - lastCraftTime >= 2.0) then Events.CraftBait:FireServer(Config.CraftBaitName, Config.CraftAmount); lastCraftTime = now end
         if Config.AutoBuyBait and (now - lastBuyTime >= Config.BuyBaitDelay) then Events.BuyBait:FireServer(Config.BuyBaitName, Config.BuyBaitAmount); lastBuyTime = now end
-        if Config.OctoAutoMinigame then Events.RhythmHit:FireServer(true, 100) end
+        
+        if Config.OctoAutoMinigame and (now - lastOctoTime >= 0.15) then 
+            Events.RhythmHit:FireServer(true, 100)
+            lastOctoTime = now
+        end
 
         if Config.Fullbright then Lighting.Brightness = 2.5; Lighting.ClockTime = 14; Lighting.FogEnd = 1000000; Lighting.GlobalShadows = false end
         if Config.NoFog then Lighting.FogEnd = 1000000; Lighting.FogStart = 1000000; local a = Lighting:FindFirstChildWhichIsA("Atmosphere"); if a then a.Density = 0; a.Haze = 0; a.Glare = 0 end; for _, d in ipairs(Camera:GetDescendants()) do if d:IsA("ParticleEmitter") then d.Enabled = false end end end
         if Config.PerformanceMode then Lighting.GlobalShadows = false end
         if Config.HideGameUI then if pg:FindFirstChild("MainGui") then pg.MainGui.Enabled = false end if pg:FindFirstChild("Fisher_GUI") then pg.Fisher_GUI.Enabled = false end end
 
-        for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character and Config.ESP_Players then AddESP(p.Character, p.DisplayName, "Players", Color3.fromRGB(168, 85, 247), "👤") end end
-        if Config.ESP_Boss and Workspace:FindFirstChild("BossSetUp") then for _, b in ipairs(Workspace.BossSetUp:GetChildren()) do AddESP(b, "Boss", "Boss", Color3.fromRGB(248, 113, 113), "👹") end end
-        if Config.ESP_GodSpirit and Workspace:FindFirstChild("NPC") then local sp = Workspace.NPC:FindFirstChild("Spirit") or Workspace.NPC:FindFirstChild("God"); if sp then AddESP(sp, "神灵", "GodSpirit", Color3.fromRGB(52, 211, 153), "⛩️") end end
-        if Config.ESP_SecretRod and Workspace:FindFirstChild("SecretRod") then for _, r in ipairs(Workspace.SecretRod:GetChildren()) do AddESP(r, r.Name, "SecretRod", Color3.fromRGB(250, 204, 21), "🌟") end end
-        if Config.ESP_Boats and Workspace:FindFirstChild("Boat") then for _, b in ipairs(Workspace.Boat:GetChildren()) do AddESP(b, b.Name, "Boats", Color3.fromRGB(96, 165, 250), "⛵") end end
-        if Config.ESP_Maoshan and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Maoshan") then AddESP(n, n.Name, "Maoshan", Color3.fromRGB(216, 160, 255), "✨") end end end
-        if Config.ESP_Taoist and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Taoist") or n.Name:find("Grand Angler") then AddESP(n, n.Name, "Taoist", Color3.fromRGB(251, 146, 60), "📜") end end end
+        if now - lastProtectTime >= 0.5 then
+            lastProtectTime = now
+            for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character and Config.ESP_Players then AddESP(p.Character, p.DisplayName, "Players", Color3.fromRGB(168, 85, 247), "👤") end end
+            if Config.ESP_Boss and Workspace:FindFirstChild("BossSetUp") then for _, b in ipairs(Workspace.BossSetUp:GetChildren()) do AddESP(b, "Boss", "Boss", Color3.fromRGB(248, 113, 113), "👹") end end
+            if Config.ESP_GodSpirit and Workspace:FindFirstChild("NPC") then local sp = Workspace.NPC:FindFirstChild("Spirit") or Workspace.NPC:FindFirstChild("God"); if sp then AddESP(sp, "神灵", "GodSpirit", Color3.fromRGB(52, 211, 153), "⛩️") end end
+            if Config.ESP_SecretRod and Workspace:FindFirstChild("SecretRod") then for _, r in ipairs(Workspace.SecretRod:GetChildren()) do AddESP(r, r.Name, "SecretRod", Color3.fromRGB(250, 204, 21), "🌟") end end
+            if Config.ESP_Boats and Workspace:FindFirstChild("Boat") then for _, b in ipairs(Workspace.Boat:GetChildren()) do AddESP(b, b.Name, "Boats", Color3.fromRGB(96, 165, 250), "⛵") end end
+            if Config.ESP_Maoshan and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Maoshan") then AddESP(n, n.Name, "Maoshan", Color3.fromRGB(216, 160, 255), "✨") end end end
+            if Config.ESP_Taoist and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Taoist") or n.Name:find("Grand Angler") then AddESP(n, n.Name, "Taoist", Color3.fromRGB(251, 146, 60), "📜") end end end
+        end
 
         for i = #activeESP, 1, -1 do
             local data = activeESP[i]
@@ -202,11 +233,11 @@ RunService.Heartbeat:Connect(function()
         end
     end)
 end)
-local T_Fish = Window:Tab({ Title = "钓鱼与装备" })
-local T_Boss = Window:Tab({ Title = "神灵与Boss" })
-local T_Quest = Window:Tab({ Title = "商店与任务" })
-local T_TP = Window:Tab({ Title = "全图传送" })
-local T_Vis = Window:Tab({ Title = "视觉与移动" })
+local T_Fish = Window:Tab({ Title = "钓鱼与装备", Icon = "fish" })
+local T_Boss = Window:Tab({ Title = "神灵与Boss", Icon = "skull" })
+local T_Quest = Window:Tab({ Title = "商店与任务", Icon = "shopping-cart" })
+local T_TP = Window:Tab({ Title = "全图传送", Icon = "map-pin" })
+local T_Vis = Window:Tab({ Title = "视觉与移动", Icon = "eye" })
 
 local antiAfkSection = T_Vis:Section({ Title = "系统防护 (纯被动)" })
 local antiAfkPara = antiAfkSection:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
@@ -260,12 +291,12 @@ T_Fish:Button({ Title = "装备方案1", Callback = function() Events.EquipFishi
 
 T_Boss:Section({ Title = "神灵" })
 T_Boss:Toggle({ Title = "自动祈祷", Default = Config.AutoPrayGodSpirit, Callback = function(v) Config.AutoPrayGodSpirit = v end })
-T_Boss:Button({ Title = "前往祭坛", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(1245.7, 19.3, -133.4) end })
+T_Boss:Button({ Title = "前往祭坛", Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(1245.7, 19.3, -133.4) end end })
 T_Boss:Button({ Title = "跳服找神灵", Callback = function() pcall(function() local d = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Desc&limit=100")); for _,s in ipairs(d.data) do if s.playing < s.maxPlayers and s.id ~= game.JobId then TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer) break end end end) end })
 T_Boss:Section({ Title = "Boss" })
-T_Boss:Button({ Title = "章鱼Boss", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(1608.2, 5.0, -218.3) end })
-T_Boss:Button({ Title = "渔夫之地", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(112.5, -330.0, -30.8) end })
-T_Boss:Button({ Title = "Enzo", Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-115.3, 9.2, 1349.5) end })
+T_Boss:Button({ Title = "章鱼Boss", Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(1608.2, 5.0, -218.3) end end })
+T_Boss:Button({ Title = "渔夫之地", Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(112.5, -330.0, -30.8) end end })
+T_Boss:Button({ Title = "Enzo", Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(-115.3, 9.2, 1349.5) end end })
 
 T_Quest:Section({ Title = "任务与奖励" })
 T_Quest:Toggle({ Title = "自动票据", Default = Config.AutoTicketQuest, Callback = function(v) Config.AutoTicketQuest = v end })
@@ -281,15 +312,15 @@ T_Quest:Toggle({ Title = "自动购买", Default = Config.AutoBuyBait, Callback 
 
 T_TP:Section({ Title = "海岛传送" })
 for _, v in ipairs({{"[1] 起始岛", Vector3.new(-200.7,11.1,35.9)},{"[2] 竹岛", Vector3.new(-1223,7.3,-24.1)},{"[3] 辐射岛", Vector3.new(65.5,8.8,1181.3)},{"[4] 主权岛", Vector3.new(-1276.4,8.8,1239.7)},{"[5] 鲈鱼岛", Vector3.new(-62,11.9,-1321.4)},{"[6] 冰霜岛", Vector3.new(-1366,11.9,-1495.4)},{"[7] 椰子岛", Vector3.new(1493.6,9.1,-1430.6)},{"[8] 琥珀岛", Vector3.new(1259.4,9.1,1401.5)},{"[9] 战场岛", Vector3.new(1393.5,11.3,169.6)},{"[10] 雾峰岛", Vector3.new(2660.2,8.8,-86.7)}}) do 
-    T_TP:Button({ Title = v[1], Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end })
+    T_TP:Button({ Title = v[1], Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end end })
 end
 T_TP:Section({ Title = "秘密鱼竿" })
 for _, v in ipairs({{"锚定鱼竿", Vector3.new(-1208.5,56.3,1646.2)},{"火焰鲨鱼竿", Vector3.new(-8.4,53.9,6.7)},{"海妖鱼竿", Vector3.new(1543.8,73.4,1490.9)},{"升华竹竿", Vector3.new(-1360.6,140.6,31)},{"生命绽放竿", Vector3.new(-114.9,74.9,-1533.2)},{"恶魔鱼竿", Vector3.new(1181.9,82.9,-1243.8)}}) do
-    T_TP:Button({ Title = v[1], Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end })
+    T_TP:Button({ Title = v[1], Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end end })
 end
 T_TP:Section({ Title = "商人" })
 for _, v in ipairs({{"[1] 起始岛商人", Vector3.new(-151.4,8.7,-49.9)},{"[2] 竹岛商人", Vector3.new(-1236.8,7.3,-174.1)},{"[3] 辐射岛商人", Vector3.new(138.4,9,1179.7)},{"[4] 主权岛商人", Vector3.new(-1262.6,8.2,1202.2)},{"[5] 鲈鱼岛商人", Vector3.new(-9.5,9.2,-1330)},{"[6] 冰霜岛商人", Vector3.new(-1400.4,9.2,-1490.6)},{"[7] 椰子岛商人", Vector3.new(1446,9.3,-1408)},{"[8] 琥珀岛商人", Vector3.new(1292.7,8.2,1497.4)}}) do
-    T_TP:Button({ Title = v[1], Callback = function() LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end })
+    T_TP:Button({ Title = v[1], Callback = function() local char = LocalPlayer.Character; if char then char.HumanoidRootPart.CFrame = CFrame.new(v[2]+Vector3.new(0,3,0)) end end })
 end
 
 T_Vis:Section({ Title = "透视功能" })
@@ -312,8 +343,21 @@ local plrList = {}
 for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(plrList, p.Name) end end
 if #plrList == 0 then table.insert(plrList, "无其他玩家") end
 local plrDrop = T_Vis:Dropdown({ Title = "选择玩家", Values = plrList, Value = "", Callback = function(v) Config.TargetPlayer = v end })
-T_Vis:Button({ Title = "手动刷新", Callback = function() local l = {} for _,p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(l, p.Name) end end if #l==0 then table.insert(l, "无其他玩家") end plrDrop:Refresh(l) end })
-T_Vis:Button({ Title = "传送到玩家", Callback = function() local t = Players:FindFirstChild(Config.TargetPlayer); if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") then LocalPlayer.Character.HumanoidRootPart.CFrame = t.Character.HumanoidRootPart.CFrame + Vector3.new(0,3,0) end end })
+T_Vis:Button({ Title = "手动刷新", Callback = function() 
+    local l = {} 
+    for _,p in ipairs(Players:GetPlayers()) do 
+        if p ~= LocalPlayer then table.insert(l, p.Name) end 
+    end 
+    if #l==0 then table.insert(l, "无其他玩家") end 
+    plrDrop:Refresh(l) 
+end })
+T_Vis:Button({ Title = "传送到玩家", Callback = function() 
+    local t = Players:FindFirstChild(Config.TargetPlayer)
+    local char = LocalPlayer.Character
+    if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart") and char then 
+        char.HumanoidRootPart.CFrame = t.Character.HumanoidRootPart.CFrame + Vector3.new(0,3,0) 
+    end 
+end })
 
 T_Vis:Section({ Title = "移动" })
 T_Vis:Toggle({ Title = "加速", Default = Config.WalkSpeedEnabled, Callback = function(v) Config.WalkSpeedEnabled = v end })
