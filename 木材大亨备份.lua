@@ -1,4 +1,4 @@
-local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua"))()
+local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua?t=" .. tostring(os.time())))()
 local Window = UI.Window
 Window:SetTitle("封存重型钓鱼")
 UI.SetSubtitle("v99 · 封存重型钓鱼")
