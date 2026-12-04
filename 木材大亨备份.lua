@@ -1,7 +1,7 @@
 local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua?t=" .. tostring(os.time())))()
 local Window = UI.Window
 Window:SetTitle("封存重型钓鱼")
-UI.SetSubtitle("v99 · 封存重型钓鱼")
+UI.SetSubtitle("v0.1 · 封存重型钓鱼")
 local Players, Workspace, ReplicatedStorage, RunService = game:GetService("Players"), game:GetService("Workspace"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local UserInputService, TweenService, HttpService, TeleportService, Lighting = game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService"), game:GetService("TeleportService"), game:GetService("Lighting")
 local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
@@ -219,21 +219,23 @@ local T_Quest = Window:Tab({ Title = "商店与任务" })
 local T_TP = Window:Tab({ Title = "全图传送" })
 local T_Vis = Window:Tab({ Title = "视觉与移动" })
 
-local antiAfkSection = T_Vis:Section({ Title = "系统防护 (纯被动)" })
-local antiAfkPara = antiAfkSection:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
+T_Vis:Section({ Title = "系统防护 (纯被动)" })
+local antiAfkPara = T_Vis:Paragraph({ Title = "反挂机状态:", Desc = "检测中..." })
 task.spawn(function()
     while task.wait(1) do
-        if isAntiAfkActive then
-            antiAfkPara:SetDesc("🟢 已成功切断挂机检测 (无法关闭)")
-        else
-            antiAfkPara:SetDesc("🔴 切断失败 (可能被游戏保护)")
-        end
+        pcall(function()
+            if isAntiAfkActive then
+                antiAfkPara:SetDesc("🟢 已成功切断挂机检测 (无法关闭)")
+            else
+                antiAfkPara:SetDesc("🔴 切断失败 (可能被游戏保护)")
+            end
+        end)
     end
 end)
 
 T_Fish:Section({ Title = "核心自动化" })
 T_Fish:Toggle({ Title = "自动抛竿", Default = Config.AutoCast, Callback = function(v) Config.AutoCast = v end })
-T_Fish:Slider({ Title = "抛竿延迟", Value = { Min = 0.5, Max = 5.0, Default = 1.0 }, Callback = function(v) Config.CastDelay = v end })
+T_Fish:Slider({ Title = "抛竿延迟", Min = 0.5, Max = 5.0, Default = 1.0, Callback = function(v) Config.CastDelay = v end })
 T_Fish:Toggle({ Title = "完美锚定条 (防断线)", Default = Config.AnchorBar, Callback = function(v) Config.AnchorBar = v end })
 T_Fish:Toggle({ Title = "自动猛击", Default = Config.AutoSlam, Callback = function(v) Config.AutoSlam = v end })
 T_Fish:Toggle({ Title = "自动充能", Default = Config.AutoCharge, Callback = function(v) Config.AutoCharge = v end })
@@ -258,7 +260,7 @@ T_Fish:Button({ Title = "加 V", Callback = function() AddSk("V") end })
 
 T_Fish:Section({ Title = "经济与智能装备" })
 T_Fish:Toggle({ Title = "自动卖鱼", Default = Config.AutoSell, Callback = function(v) Config.AutoSell = v end })
-T_Fish:Slider({ Title = "卖鱼间隔", Value = { Min = 10, Max = 300, Default = 30 }, Callback = function(v) Config.SellInterval = v end })
+T_Fish:Slider({ Title = "卖鱼间隔", Min = 10, Max = 300, Default = 30, Callback = function(v) Config.SellInterval = v end })
 T_Fish:Toggle({ Title = "自动收藏保护", Default = Config.AutoFavouriteFish, Callback = function(v) Config.AutoFavouriteFish = v end })
 T_Fish:Dropdown({ Title = "收藏鱼种", Values = {"巨型虎鱼","穿天龟","黄金守护鱼","深红电鳗","冰霜王鱼","升华鲈鱼"}, Value = "巨型虎鱼", Callback = function(v) Config.FavouriteFishName = GetEnglish(FishMap, v) end })
 T_Fish:Toggle({ Title = "材料收集模式", Default = Config.MaterialFarming, Callback = function(v) Config.MaterialFarming = v end })
@@ -319,11 +321,16 @@ T_Vis:Toggle({ Title = "低画质性能", Default = Config.PerformanceMode, Call
 T_Vis:Toggle({ Title = "隐藏游戏UI", Default = Config.HideGameUI, Callback = function(v) Config.HideGameUI = v end })
 
 T_Vis:Section({ Title = "玩家功能" })
-local plrList = {}
-for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(plrList, p.Name) end end
-if #plrList == 0 then table.insert(plrList, "无其他玩家") end
-local plrDrop = T_Vis:Dropdown({ Title = "选择玩家", Values = plrList, Value = "", Callback = function(v) Config.TargetPlayer = v end })
-T_Vis:Button({ Title = "手动刷新", Callback = function() local l = {} for _,p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(l, p.Name) end end if #l==0 then table.insert(l, "无其他玩家") end plrDrop:Refresh(l) end })
+local plrDrop
+local function RebuildPlayerDrop()
+    if plrDrop and plrDrop.Row and plrDrop.Row.Parent then plrDrop.Row:Destroy() end
+    local l = {}
+    for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(l, p.Name) end end
+    if #l == 0 then table.insert(l, "无其他玩家") end
+    plrDrop = T_Vis:Dropdown({ Title = "选择玩家", Values = l, Value = "", Callback = function(v) Config.TargetPlayer = v end })
+end
+RebuildPlayerDrop()
+T_Vis:Button({ Title = "手动刷新", Callback = function() RebuildPlayerDrop() end })
 T_Vis:Button({ Title = "传送到玩家", Callback = function()
     local name = Config.TargetPlayer
     if not name then return end
@@ -335,7 +342,7 @@ end })
 
 T_Vis:Section({ Title = "移动" })
 T_Vis:Toggle({ Title = "加速", Default = Config.WalkSpeedEnabled, Callback = function(v) Config.WalkSpeedEnabled = v end })
-T_Vis:Slider({ Title = "速度", Value = { Min = 16, Max = 120, Default = 16 }, Callback = function(v) Config.WalkSpeedValue = v end })
-T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOOMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
+T_Vis:Slider({ Title = "速度", Min = 16, Max = 120, Default = 16, Callback = function(v) Config.WalkSpeedValue = v end })
+T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOUMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
 T_Vis:Toggle({ Title = "穿墙", Default = Config.Noclip, Callback = function(v) Config.Noclip = v end })
 T_Vis:Toggle({ Title = "水上行走", Default = Config.WalkOnWater, Callback = function(v) Config.WalkOnWater = v end })
