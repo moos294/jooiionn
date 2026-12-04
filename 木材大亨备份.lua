@@ -88,7 +88,7 @@ local success, err = xpcall(function()
     local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua?t=" .. tostring(os.time())))()
     local Window = UI.Window
     Window:SetTitle("封存重型钓鱼")
-    UI.SetSubtitle("v0.1 · 封存重型钓鱼")
+    UI.SetSubtitle("v99· 封存重型钓鱼")
     local Players, Workspace, ReplicatedStorage, RunService = game:GetService("Players"), game:GetService("Workspace"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
     local UserInputService, TweenService, HttpService, TeleportService, Lighting = game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService"), game:GetService("TeleportService"), game:GetService("Lighting")
     local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
