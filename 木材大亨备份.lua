@@ -88,7 +88,7 @@ local success, err = xpcall(function()
     local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/moos294/ghghjj/refs/heads/main/UI.lua?t=" .. tostring(os.time())))()
     local Window = UI.Window
     Window:SetTitle("封存重型钓鱼")
-    UI.SetSubtitle("v99· 封存重型钓鱼")
+    UI.SetSubtitle("v0.1 · 封存重型钓鱼")
     local Players, Workspace, ReplicatedStorage, RunService = game:GetService("Players"), game:GetService("Workspace"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
     local UserInputService, TweenService, HttpService, TeleportService, Lighting = game:GetService("UserInputService"), game:GetService("TweenService"), game:GetService("HttpService"), game:GetService("TeleportService"), game:GetService("Lighting")
     local LocalPlayer, Camera = Players.LocalPlayer, Workspace.CurrentCamera
@@ -271,8 +271,29 @@ local success, err = xpcall(function()
                 local sp = Workspace.NPC:FindFirstChild("Spirit") or Workspace.NPC:FindFirstChild("God")
                 if sp then for _, d in ipairs(sp:GetDescendants()) do if d:IsA("ProximityPrompt") then TriggerPrompt(d); lastGodTime = now end end end
             end
-            if Config.AutoTicketQuest and (now - lastQuestTime >= 2.0) then Events.ClaimQuest:FireServer("Ticket", Config.TicketDifficulty); lastQuestTime = now end
-            if Config.AutoClaimDaily and (now - lastDailyTime >= 2.0) then for i=1,7 do Events.DailyReward:FireServer(i) end lastDailyTime = now end
+if Config.AutoTicketQuest and (now - lastQuestTime >= 3.0) then 
+    pcall(function()
+        local npc = workspace:FindFirstChild("NPC")
+        local func = npc and npc:FindFirstChild("Function")
+        local questGiver = func and func:FindFirstChild("Ticket Quest Giver")
+        
+        if questGiver then
+            local isHard = (Config.TicketDifficulty == "Hard")
+            local args = {
+                "Ticket Quest Giver",
+                isHard and 2 or 1, 
+                isHard and "HardAcceptQuest" or "EasyAcceptQuest",
+                {
+                    questGiver,
+                    "Ticket Quest"
+                }
+            }
+            Events.ChooseDialogueOption:FireServer(unpack(args))
+        end
+    end)
+    lastQuestTime = now 
+end
+if Config.AutoClaimDaily and (now - lastDailyTime >= 2.0) then for i=1,7 do Events.DailyReward:FireServer(i) end lastDailyTime = now end
             if Config.AutoGacha and (now - lastGachaTime >= 1.5) then Events.Gacha:FireServer(Config.GachaBanner, Config.GachaPullsPerAction); lastGachaTime = now end
             if Config.AutoCraftBait and (now - lastCraftTime >= 2.0) then Events.CraftBait:FireServer(Config.CraftBaitName, Config.CraftAmount); lastCraftTime = now end
             if Config.AutoBuyBait and (now - lastBuyTime >= Config.BuyBaitDelay) then Events.BuyBait:FireServer(Config.BuyBaitName, Config.BuyBaitAmount); lastBuyTime = now end
@@ -331,16 +352,30 @@ local success, err = xpcall(function()
 
     T_Fish:Section({ Title = "自动技能序列" })
     local skPara = T_Fish:Paragraph({ Title = "当前序列", Desc = "Z" })
-    local function UpdSk()
-        skPara:SetDesc(#Config.SkillSequence == 0 and "空" or table.concat(Config.SkillSequence, " -> "))
+
+local function UpdSk()
+    if type(Config.SkillSequence) ~= "table" then return end
+    local parts = {}
+    for _, v in ipairs(Config.SkillSequence) do
+        table.insert(parts, tostring(v))
     end
-    T_Fish:Button({ Title = "清空", Callback = function()
-        Config.SkillSequence = {}
-        currentSkillIndex = 1
+    skPara:SetDesc(#parts == 0 and "空" or table.concat(parts, " -> "))
+end
+
+T_Fish:Button({ Title = "清空", Callback = function()
+    Config.SkillSequence = {}
+    currentSkillIndex = 1
+    UpdSk()
+end })
+
+T_Fish:Toggle({ Title = "开启自动放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
+
+local function AddSk(s)
+    if not table.find(Config.SkillSequence, s) then
+        table.insert(Config.SkillSequence, s)
         UpdSk()
-    end })
-    T_Fish:Toggle({ Title = "开启自动放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
-    local function AddSk(s) if not table.find(Config.SkillSequence, s) then table.insert(Config.SkillSequence, s) UpdSk() end end
+    end
+end
     T_Fish:Button({ Title = "加 Z", Callback = function() AddSk("Z") end })
     T_Fish:Button({ Title = "加 X", Callback = function() AddSk("X") end })
     T_Fish:Button({ Title = "加 C", Callback = function() AddSk("C") end })
