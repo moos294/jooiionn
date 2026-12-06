@@ -351,35 +351,40 @@ if Config.AutoClaimDaily and (now - lastDailyTime >= 2.0) then for i=1,7 do Even
     T_Fish:Toggle({ Title = "章鱼Boss节奏", Default = Config.OctoAutoMinigame, Callback = function(v) Config.OctoAutoMinigame = v end })
 
     T_Fish:Section({ Title = "自动技能序列" })
-    local skPara = T_Fish:Paragraph({ Title = "当前序列", Desc = "Z" })
+local skPara = T_Fish:Paragraph({ Title = "当前序列", Desc = "Z" })
 
-local function UpdSk()
-    if type(Config.SkillSequence) ~= "table" then return end
-    local parts = {}
-    for _, v in ipairs(Config.SkillSequence) do
-        table.insert(parts, tostring(v))
+local function UpdateSkillDisplay()
+    if #Config.SkillSequence == 0 then
+        skPara:SetDesc("空")
+    else
+        local text = Config.SkillSequence[1]
+        for i = 2, #Config.SkillSequence do
+            text = text .. " -> " .. Config.SkillSequence[i]
+        end
+        skPara:SetDesc(text)
     end
-    skPara:SetDesc(#parts == 0 and "空" or table.concat(parts, " -> "))
 end
 
 T_Fish:Button({ Title = "清空", Callback = function()
     Config.SkillSequence = {}
     currentSkillIndex = 1
-    UpdSk()
+    UpdateSkillDisplay()
 end })
 
 T_Fish:Toggle({ Title = "开启自动放技能", Default = Config.AutoSkills, Callback = function(v) Config.AutoSkills = v end })
 
 local function AddSk(s)
-    if not table.find(Config.SkillSequence, s) then
-        table.insert(Config.SkillSequence, s)
-        UpdSk()
+    if table.find(Config.SkillSequence, s) then
+        return
     end
+    table.insert(Config.SkillSequence, s)
+    UpdateSkillDisplay()
 end
-    T_Fish:Button({ Title = "加 Z", Callback = function() AddSk("Z") end })
-    T_Fish:Button({ Title = "加 X", Callback = function() AddSk("X") end })
-    T_Fish:Button({ Title = "加 C", Callback = function() AddSk("C") end })
-    T_Fish:Button({ Title = "加 V", Callback = function() AddSk("V") end })
+
+T_Fish:Button({ Title = "加 Z", Callback = function() AddSk("Z") end })
+T_Fish:Button({ Title = "加 X", Callback = function() AddSk("X") end })
+T_Fish:Button({ Title = "加 C", Callback = function() AddSk("C") end })
+T_Fish:Button({ Title = "加 V", Callback = function() AddSk("V") end })
 
     T_Fish:Section({ Title = "经济与智能装备" })
     T_Fish:Toggle({ Title = "自动卖鱼", Default = Config.AutoSell, Callback = function(v) Config.AutoSell = v end })
