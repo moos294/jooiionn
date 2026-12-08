@@ -342,6 +342,7 @@ end
     local T_Boss = Window:Tab({ Title = "神灵与Boss" })
     local T_Quest = Window:Tab({ Title = "商店与任务" })
     local T_TP = Window:Tab({ Title = "全图传送" })
+    local T_NPC = Window:Tab({ Title = "NPC传送" })
     local T_Vis = Window:Tab({ Title = "视觉与移动" })
 
     T_Vis:Section({ Title = "系统防护 (纯被动)" })
@@ -496,21 +497,7 @@ end
     T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOUMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
     T_Vis:Toggle({ Title = "穿墙", Default = Config.Noclip, Callback = function(v) Config.Noclip = v end })
     T_Vis:Toggle({ Title = "水上行走", Default = Config.WalkOnWater, Callback = function(v) Config.WalkOnWater = v end })
-end, function(e)
-    return e .. "\n" .. debug.traceback()
-end)
-
-if not success then
-    if ShowError then
-        ShowError(err)
-    else
-        error(err)
-    end
-end
-
--- ==================== NPC 传送专属页 ====================
-local T_NPC = Window:Tab({ Title = "NPC传送" })
-T_NPC:Section({ Title = "常用 NPC 传送" })
+    T_NPC:Section({ Title = "常用 NPC 传送" })
 
 T_NPC:Button({ Title = "传送至 卖鱼商人 (娜娜)", Callback = function()
     local char = LocalPlayer.Character
@@ -597,3 +584,14 @@ T_NPC:Button({ Title = "传送至 茅山", Callback = function()
     end
     Notify({ Title = "传送失败", Content = "目前没有刷新茅山", Duration = 3 })
 end })
+end, function(e)
+    return e .. "\n" .. debug.traceback()
+end)
+
+if not success then
+    if ShowError then
+        ShowError(err)
+    else
+        error(err)
+    end
+end
