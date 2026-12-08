@@ -497,97 +497,65 @@ end
     T_Vis:Button({ Title = "开启远程飞行", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/385j8888/ZOUMAGUIX/refs/heads/main/%E9%A3%9E%E8%A1%8C%E8%84%9A%E6%9C%ACV3(%E5%85%A8%E6%B8%B8%E6%88%8F%E9%80%9A%E7%94%A8).txt"))() end })
     T_Vis:Toggle({ Title = "穿墙", Default = Config.Noclip, Callback = function(v) Config.Noclip = v end })
     T_Vis:Toggle({ Title = "水上行走", Default = Config.WalkOnWater, Callback = function(v) Config.WalkOnWater = v end })
-    T_NPC:Section({ Title = "常用 NPC 传送" })
-
-T_NPC:Button({ Title = "传送至 卖鱼商人 (娜娜)", Callback = function()
+    local function SafeTeleport(npcModel, npcName)
     local char = LocalPlayer.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local nana = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SellFish") and workspace.NPC.SellFish:FindFirstChild("Nana")
-    if nana then
-        local nRoot = nana:FindFirstChild("HumanoidRootPart") or nana:FindFirstChildWhichIsA("BasePart")
+    if not root then 
+        Notify({ Title = "传送失败", Content = "你的角色未加载", Duration = 3 })
+        return 
+    end
+    
+    if npcModel then
+        local nRoot = npcModel:FindFirstChild("HumanoidRootPart") or npcModel:FindFirstChildWhichIsA("BasePart")
         if nRoot then
             root.CFrame = nRoot.CFrame + Vector3.new(0, 3, 0)
-            Notify({ Title = "传送成功", Content = "已传送至娜娜身边", Duration = 2 })
-            return
+            Notify({ Title = "传送成功", Content = "已传送至 " .. npcName .. " 身边", Duration = 2 })
+        else
+            Notify({ Title = "传送失败", Content = "找到了 " .. npcName .. "，但未加载出实体", Duration = 3 })
         end
+    else
+        Notify({ Title = "传送失败", Content = "当前地图没有刷新 " .. npcName, Duration = 3 })
     end
-    Notify({ Title = "传送失败", Content = "当前地图没有卖鱼商人", Duration = 3 })
-end })
+end
 
+T_NPC:Section({ Title = "常用 NPC" })
+T_NPC:Button({ Title = "传送至 卖鱼商人 (娜娜)", Callback = function()
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SellFish") and workspace.NPC.SellFish:FindFirstChild("Nana"), "卖鱼商人")
+end })
 T_NPC:Button({ Title = "传送至 表哥 (出生点)", Callback = function()
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local biaoge = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SetSpawn") and workspace.NPC.SetSpawn:FindFirstChild("Biao Ge")
-    if biaoge then
-        local bRoot = biaoge:FindFirstChild("HumanoidRootPart") or biaoge:FindFirstChildWhichIsA("BasePart")
-        if bRoot then
-            root.CFrame = bRoot.CFrame + Vector3.new(0, 3, 0)
-            Notify({ Title = "传送成功", Content = "已传送至表哥身边", Duration = 2 })
-            return
-        end
-    end
-    Notify({ Title = "传送失败", Content = "当前地图没有表哥", Duration = 3 })
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SetSpawn") and workspace.NPC.SetSpawn:FindFirstChild("Biao Ge"), "表哥")
 end })
 
-T_NPC:Button({ Title = "传送至 船长", Callback = function()
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local captain = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SpawnBoat") and workspace.NPC.SpawnBoat:FindFirstChild("Captain")
-    if captain then
-        local cRoot = captain:FindFirstChild("HumanoidRootPart") or captain:FindFirstChildWhichIsA("BasePart")
-        if cRoot then
-            root.CFrame = cRoot.CFrame + Vector3.new(0, 3, 0)
-            Notify({ Title = "传送成功", Content = "已传送至船长身边", Duration = 2 })
-            return
-        end
-    end
-    Notify({ Title = "传送失败", Content = "当前地图没有船长", Duration = 3 })
-end })
-
+T_NPC:Section({ Title = "随机任务 NPC" })
 T_NPC:Button({ Title = "传送至 小道士", Callback = function()
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local npc = workspace:FindFirstChild("NPC")
-    local func = npc and npc:FindFirstChild("Function")
-    local taoist = func and func:FindFirstChild("Taoist")
-    
-    if taoist then
-        local tRoot = taoist:FindFirstChild("HumanoidRootPart") or taoist:FindFirstChildWhichIsA("BasePart")
-        if tRoot then
-            root.CFrame = tRoot.CFrame + Vector3.new(0, 3, 0)
-            Notify({ Title = "传送成功", Content = "已传送至小道士身边", Duration = 2 })
-            return
-        end
-    end
-    Notify({ Title = "传送失败", Content = "目前没有刷新小道士", Duration = 3 })
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("Function") and workspace.NPC.Function:FindFirstChild("Taoist"), "小道士")
 end })
-
 T_NPC:Button({ Title = "传送至 茅山", Callback = function()
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    local npc = workspace:FindFirstChild("NPC")
-    local func = npc and npc:FindFirstChild("Function")
-    local maoshan = func and func:FindFirstChild("Maoshan")
-    
-    if maoshan then
-        local mRoot = maoshan:FindFirstChild("HumanoidRootPart") or maoshan:FindFirstChildWhichIsA("BasePart")
-        if mRoot then
-            root.CFrame = mRoot.CFrame + Vector3.new(0, 3, 0)
-            Notify({ Title = "传送成功", Content = "已传送至茅山身边", Duration = 2 })
-            return
-        end
-    end
-    Notify({ Title = "传送失败", Content = "目前没有刷新茅山", Duration = 3 })
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("Function") and workspace.NPC.Function:FindFirstChild("Maoshan"), "茅山")
 end })
-end, function(e)
-    return e .. "\n" .. debug.traceback()
-end)
+T_NPC:Button({ Title = "传送至 票据任务发布者", Callback = function()
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("Function") and workspace.NPC.Function:FindFirstChild("Ticket Quest Giver"), "票据任务发布者")
+end })
 
+T_NPC:Section({ Title = "Boss 传送" })
+T_NPC:Button({ Title = "传送至 Enzo", Callback = function()
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("Boss") and workspace.NPC.Boss:FindFirstChild("Enzo"), "Enzo")
+end })
+T_NPC:Button({ Title = "传送至 龙钓海", Callback = function()
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("Boss") and workspace.NPC.Boss:FindFirstChild("Long Diaohai"), "龙钓海")
+end })
+
+T_NPC:Section({ Title = "船只 传送" })
+T_NPC:Button({ Title = "传送至 船长", Callback = function()
+    SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SpawnBoat") and workspace.NPC.SpawnBoat:FindFirstChild("Captain"), "船长")
+end })
+
+-- 自动生成 初心号 1 到 11
+for i = 1, 11 do
+    T_NPC:Button({ Title = "传送至 初心号 " .. i, Callback = function()
+        SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SpawnBoat") and workspace.NPC.SpawnBoat:FindFirstChild("Chu Xin " .. i), "初心号 " .. i)
+    end })
+end
 if not success then
     if ShowError then
         ShowError(err)
