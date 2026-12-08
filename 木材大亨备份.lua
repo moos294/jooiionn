@@ -309,8 +309,24 @@ if Config.AutoClaimDaily and (now - lastDailyTime >= 2.0) then for i=1,7 do Even
             if Config.ESP_GodSpirit and Workspace:FindFirstChild("NPC") then local sp = Workspace.NPC:FindFirstChild("Spirit") or Workspace.NPC:FindFirstChild("God"); if sp then AddESP(sp, "神灵", "GodSpirit", Color3.fromRGB(52, 211, 153), "⛩️") end end
             if Config.ESP_SecretRod and Workspace:FindFirstChild("SecretRod") then for _, r in ipairs(Workspace.SecretRod:GetChildren()) do AddESP(r, r.Name, "SecretRod", Color3.fromRGB(250, 204, 21), "🌟") end end
             if Config.ESP_Boats and Workspace:FindFirstChild("Boat") then for _, b in ipairs(Workspace.Boat:GetChildren()) do AddESP(b, b.Name, "Boats", Color3.fromRGB(96, 165, 250), "⛵") end end
-            if Config.ESP_Maoshan and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Maoshan") then AddESP(n, n.Name, "Maoshan", Color3.fromRGB(216, 160, 255), "✨") end end end
-            if Config.ESP_Taoist and Workspace:FindFirstChild("NPC") then for _, n in ipairs(Workspace.NPC:GetChildren()) do if n.Name:find("Taoist") or n.Name:find("Grand Angler") then AddESP(n, n.Name, "Taoist", Color3.fromRGB(251, 146, 60), "📜") end end end
+            if Config.ESP_Maoshan and Workspace:FindFirstChild("NPC") then 
+    local funcFolder = Workspace.NPC:FindFirstChild("Function")
+    if funcFolder then
+        local maoshan = funcFolder:FindFirstChild("Maoshan")
+        if maoshan then
+            AddESP(maoshan, "茅山", "Maoshan", Color3.fromRGB(216, 160, 255), "✨")
+        end
+    end
+end
+            if Config.ESP_Taoist and Workspace:FindFirstChild("NPC") then 
+    local funcFolder = Workspace.NPC:FindFirstChild("Function")
+    if funcFolder then
+        local taoist = funcFolder:FindFirstChild("Taoist")
+        if taoist then
+            AddESP(taoist, "小道士", "Taoist", Color3.fromRGB(251, 146, 60), "📜")
+        end
+    end
+end
 
             for i = #activeESP, 1, -1 do
                 local data = activeESP[i]
@@ -421,17 +437,23 @@ T_Fish:Button({ Title = "加 V", Callback = function() AddSk("V") end })
     T_Quest:Toggle({ Title = "自动购买", Default = Config.AutoBuyBait, Callback = function(v) Config.AutoBuyBait = v end })
 
     T_TP:Section({ Title = "海岛传送" })
-    for _, v in ipairs({{"[1] 起始岛", Vector3.new(-200.7,11.1,35.9)},{"[2] 竹岛", Vector3.new(-1223,7.3,-24.1)},{"[3] 辐射岛", Vector3.new(65.5,8.8,1181.3)},{"[4] 主权岛", Vector3.new(-1276.4,8.8,1239.7)},{"[5] 鲈鱼岛", Vector3.new(-62,11.9,-1321.4)},{"[6] 冰霜岛", Vector3.new(-1366,11.9,-1495.4)},{"[7] 椰子岛", Vector3.new(1493.6,9.1,-1430.6)},{"[8] 琥珀岛", Vector3.new(1259.4,9.1,1401.5)},{"[9] 战场岛", Vector3.new(1393.5,11.3,169.6)},{"[10] 雾峰岛", Vector3.new(2660.2,8.8,-86.7)}}) do
-        T_TP:Button({ Title = v[1], Callback = function() TeleportTo(v[2]) end })
-    end
-    T_TP:Section({ Title = "秘密鱼竿" })
-    for _, v in ipairs({{"锚定鱼竿", Vector3.new(-1208.5,56.3,1646.2)},{"火焰鲨鱼竿", Vector3.new(-8.4,53.9,6.7)},{"海妖鱼竿", Vector3.new(1543.8,73.4,1490.9)},{"升华竹竿", Vector3.new(-1360.6,140.6,31)},{"生命绽放竿", Vector3.new(-114.9,74.9,-1533.2)},{"恶魔鱼竿", Vector3.new(1181.9,82.9,-1243.8)}}) do
-        T_TP:Button({ Title = v[1], Callback = function() TeleportTo(v[2]) end })
-    end
-    T_TP:Section({ Title = "商人" })
-    for _, v in ipairs({{"[1] 起始岛商人", Vector3.new(-151.4,8.7,-49.9)},{"[2] 竹岛商人", Vector3.new(-1236.8,7.3,-174.1)},{"[3] 辐射岛商人", Vector3.new(138.4,9,1179.7)},{"[4] 主权岛商人", Vector3.new(-1262.6,8.2,1202.2)},{"[5] 鲈鱼岛商人", Vector3.new(-9.5,9.2,-1330)},{"[6] 冰霜岛商人", Vector3.new(-1400.4,9.2,-1490.6)},{"[7] 椰子岛商人", Vector3.new(1446,9.3,-1408)},{"[8] 琥珀岛商人", Vector3.new(1292.7,8.2,1497.4)}}) do
-        T_TP:Button({ Title = v[1], Callback = function() TeleportTo(v[2]) end })
-    end
+for _, v in ipairs({
+    {"[1] 起始岛", Vector3.new(-200.7, 11.1, 35.9)},
+    {"[2] 竹岛", Vector3.new(-1223, 7.3, -24.1)},
+    {"[3] 辐射岛", Vector3.new(65.5, 8.8, 1181.3)},
+    {"[4] 主权岛", Vector3.new(-1276.4, 8.8, 1239.7)},
+    {"[5] 鲈鱼岛", Vector3.new(-62, 11.9, -1321.4)},
+    {"[6] 冰霜岛", Vector3.new(-1366, 11.9, -1495.4)},
+    {"[7] 椰子岛", Vector3.new(1493.6, 9.1, -1430.6)},
+    {"[8] 琥珀岛", Vector3.new(1259.4, 9.1, 1401.5)},
+    {"[9] 战场岛", Vector3.new(1393.5, 11.3, 169.6)},
+    {"[10] 迷雾岛", Vector3.new(2660.2, 8.8, -86.7)},
+    {"[11] 世界岛", Vector3.new(-2408.7, 7.6, -205.2)},
+    {"[12] 天气岛", Vector3.new(-2899.4, 6.8, 1234.5)},
+    {"[13] 神秘珊瑚岛", Vector3.new(-2602.2, 9.3, -1287.9)}
+}) do
+    T_TP:Button({ Title = v[1], Callback = function() TeleportTo(v[2]) end })
+end
 
     T_Vis:Section({ Title = "透视功能" })
     T_Vis:Toggle({ Title = "神灵透视", Default = Config.ESP_GodSpirit, Callback = function(v) Config.ESP_GodSpirit = v end })
@@ -485,3 +507,93 @@ if not success then
         error(err)
     end
 end
+
+-- ==================== NPC 传送专属页 ====================
+local T_NPC = Window:Tab({ Title = "NPC传送" })
+T_NPC:Section({ Title = "常用 NPC 传送" })
+
+T_NPC:Button({ Title = "传送至 卖鱼商人 (娜娜)", Callback = function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local nana = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SellFish") and workspace.NPC.SellFish:FindFirstChild("Nana")
+    if nana then
+        local nRoot = nana:FindFirstChild("HumanoidRootPart") or nana:FindFirstChildWhichIsA("BasePart")
+        if nRoot then
+            root.CFrame = nRoot.CFrame + Vector3.new(0, 3, 0)
+            Notify({ Title = "传送成功", Content = "已传送至娜娜身边", Duration = 2 })
+            return
+        end
+    end
+    Notify({ Title = "传送失败", Content = "当前地图没有卖鱼商人", Duration = 3 })
+end })
+
+T_NPC:Button({ Title = "传送至 表哥 (出生点)", Callback = function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local biaoge = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SetSpawn") and workspace.NPC.SetSpawn:FindFirstChild("Biao Ge")
+    if biaoge then
+        local bRoot = biaoge:FindFirstChild("HumanoidRootPart") or biaoge:FindFirstChildWhichIsA("BasePart")
+        if bRoot then
+            root.CFrame = bRoot.CFrame + Vector3.new(0, 3, 0)
+            Notify({ Title = "传送成功", Content = "已传送至表哥身边", Duration = 2 })
+            return
+        end
+    end
+    Notify({ Title = "传送失败", Content = "当前地图没有表哥", Duration = 3 })
+end })
+
+T_NPC:Button({ Title = "传送至 船长", Callback = function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local captain = workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SpawnBoat") and workspace.NPC.SpawnBoat:FindFirstChild("Captain")
+    if captain then
+        local cRoot = captain:FindFirstChild("HumanoidRootPart") or captain:FindFirstChildWhichIsA("BasePart")
+        if cRoot then
+            root.CFrame = cRoot.CFrame + Vector3.new(0, 3, 0)
+            Notify({ Title = "传送成功", Content = "已传送至船长身边", Duration = 2 })
+            return
+        end
+    end
+    Notify({ Title = "传送失败", Content = "当前地图没有船长", Duration = 3 })
+end })
+
+T_NPC:Button({ Title = "传送至 小道士", Callback = function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local npc = workspace:FindFirstChild("NPC")
+    local func = npc and npc:FindFirstChild("Function")
+    local taoist = func and func:FindFirstChild("Taoist")
+    
+    if taoist then
+        local tRoot = taoist:FindFirstChild("HumanoidRootPart") or taoist:FindFirstChildWhichIsA("BasePart")
+        if tRoot then
+            root.CFrame = tRoot.CFrame + Vector3.new(0, 3, 0)
+            Notify({ Title = "传送成功", Content = "已传送至小道士身边", Duration = 2 })
+            return
+        end
+    end
+    Notify({ Title = "传送失败", Content = "目前没有刷新小道士", Duration = 3 })
+end })
+
+T_NPC:Button({ Title = "传送至 茅山", Callback = function()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local npc = workspace:FindFirstChild("NPC")
+    local func = npc and npc:FindFirstChild("Function")
+    local maoshan = func and func:FindFirstChild("Maoshan")
+    
+    if maoshan then
+        local mRoot = maoshan:FindFirstChild("HumanoidRootPart") or maoshan:FindFirstChildWhichIsA("BasePart")
+        if mRoot then
+            root.CFrame = mRoot.CFrame + Vector3.new(0, 3, 0)
+            Notify({ Title = "传送成功", Content = "已传送至茅山身边", Duration = 2 })
+            return
+        end
+    end
+    Notify({ Title = "传送失败", Content = "目前没有刷新茅山", Duration = 3 })
+end })
