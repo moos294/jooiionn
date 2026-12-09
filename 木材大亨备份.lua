@@ -556,6 +556,9 @@ for i = 1, 11 do
         SafeTeleport(workspace:FindFirstChild("NPC") and workspace.NPC:FindFirstChild("SpawnBoat") and workspace.NPC.SpawnBoat:FindFirstChild("Chu Xin " .. i), "初心号 " .. i)
     end })
 end
+end, function(e)
+    return e .. "\n" .. debug.traceback()
+end)
 if not success then
     if ShowError then
         ShowError(err)
